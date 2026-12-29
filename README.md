@@ -217,7 +217,7 @@ else talks to the network only once you switch it on:
 | New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
 | Weather, and the air if you ask for it | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
 | GitHub activity | your public contributions page, once you enter a user name |
-| Calendars | the `.ics` addresses you add |
+| Calendars | the `.ics` addresses you add; Classic Outlook data stays on this PC |
 | Lyrics | title and artist of each song you play, once, to [LRCLIB](https://lrclib.net) |
 | AI plan limits | the `https://` addresses you add, if any |
 
@@ -227,6 +227,14 @@ leaves out what password managers mark as private, and text that looks like an a
 your computer and from the status line of Claude Code, which you can connect and disconnect in the settings; Smooth never
 signs in anywhere for them. The pictures of people in notifications come from the list of notifications Windows keeps, which
 is only read while the home panel, the pill or login codes need it.
+
+## Classic Outlook calendar (local)
+
+Builds of this fork check for updates from stevenxoyo/smooth, not upstream, so the local integration is not replaced by an upstream binary. The upstream download links above refer to the original project.
+
+Open Classic Outlook and turn on **Settings → Weather and accounts → Calendars → Classic Outlook (local)**. Smooth reads the current Outlook profile's **default** calendar every five minutes using Outlook's local COM object model. This is opt-in, read-only, and does not require an ICS publishing link or a separate Microsoft login. Existing ICS feeds and local calendar files still work.
+
+Only start/end times, all-day status and non-private subjects are displayed; appointments marked personal, private or confidential appear as “Private appointment”. No meeting body, attendees, attachments or account credentials are requested. Calendar data is held in memory, not cached to disk or sent to a service by Smooth. Close Outlook or disable the option to stop displaying its events (a closed or inaccessible Outlook is detected at the next refresh). Smooth does not start Outlook automatically, and the new Outlook for Windows is not supported by this local connection.
 
 ## Limits from anywhere
 

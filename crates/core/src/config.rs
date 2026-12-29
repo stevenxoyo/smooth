@@ -978,6 +978,8 @@ pub struct Games {
 pub struct Feeds {
     pub github: String,
     pub calendars: Vec<String>,
+    /// Read the default calendar of the running Classic Outlook, on this PC only.
+    pub outlook: bool,
     pub clipboard: bool,
     /// Leave out what looks like a key, a token or a private key.
     pub skip_secrets: bool,
@@ -1206,7 +1208,7 @@ impl Default for Games {
 }
 impl Default for Feeds {
     fn default() -> Self {
-        Self { github: String::new(), calendars: vec![], clipboard: true, skip_secrets: true, forget_days: 0, remember: Stash::OTHERS }
+        Self { github: String::new(), calendars: vec![], outlook: false, clipboard: true, skip_secrets: true, forget_days: 0, remember: Stash::OTHERS }
     }
 }
 
@@ -1371,6 +1373,15 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn outlook_is_opt_in_and_keeps_ics_feeds() {
+        let old = Config::parse("[feeds]\ncalendars = [\"https://a.example/calendar.ics\"]");
+        assert!(!old.feeds.outlook);
+        let mut new = old.clone();
+        new.feeds.outlook = true;
+        assert_eq!(Config::parse(&toml::to_string_pretty(&new).unwrap()), new);
+        assert_eq!(new.reset(&["feeds.outlook"]), old);
+    }
     #[test]
     fn a_reset_touches_only_what_it_names() {
         let mut c = Config::default();

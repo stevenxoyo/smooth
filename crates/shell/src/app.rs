@@ -108,6 +108,7 @@ pub enum Tick {
     Devices,
     Weather,
     Calendars,
+    Outlook,
     Github,
     Limits,
     Agents,
@@ -557,7 +558,7 @@ impl App {
         a.wallpaper();
         a.power();
         let now = Instant::now();
-        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
+        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Outlook, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
         }
         a.look_at_keyboard();
@@ -1042,6 +1043,12 @@ impl App {
                     self.after(Tick::Calendars, 30 * 60_000);
                 }
             }
+            Tick::Outlook => {
+                if self.st.cfg.feeds.outlook {
+                    jobs::outlook(&self.link);
+                    self.after(Tick::Outlook, 5 * 60_000);
+                }
+            }
             Tick::Github => {
                 if !self.st.cfg.feeds.github.is_empty() {
                     jobs::github(&self.link, &self.st.cfg.feeds.github);
@@ -1174,7 +1181,7 @@ impl App {
             Ev::Resumed => {
                 self.after(Tick::Display, 800);
                 self.after(Tick::Minute, 0);
-                for t in [Tick::Weather, Tick::Calendars, Tick::Github] {
+                for t in [Tick::Weather, Tick::Calendars, Tick::Outlook, Tick::Github] {
                     self.later(t, 8000);
                 }
                 let _ = self.to.net.send(net::Cmd::Refresh);
@@ -1757,6 +1764,7 @@ impl App {
             Msg::Weather(turn, _) if !jobs::WEATHER.counts(turn) => {}
             Msg::Towns(turn, _) if !jobs::TOWNS.counts(turn) => {}
             Msg::Events(turn, _) if !jobs::CALENDARS.counts(turn) => {}
+            Msg::OutlookEvents(turn, _) if !jobs::OUTLOOK.counts(turn) => {}
             Msg::Github(turn, _) if !jobs::GITHUB.counts(turn) => {}
             Msg::Weather(_, w) => match w {
                 Some(w) => {
@@ -1771,8 +1779,16 @@ impl App {
                 self.dirty |= topic::VIEW;
             }
             Msg::Events(_, v) => {
-                st.events = v;
+                st.subscribed_events = v;
+                st.combine_calendars();
                 self.dirty |= topic::AGENDA;
+            }
+            Msg::OutlookEvents(_, v) => {
+                st.outlook_ready = Some(v.is_some());
+                // Never keep showing a stale local calendar as if the read succeeded.
+                st.outlook_events = v.unwrap_or_default();
+                st.combine_calendars();
+                self.dirty |= topic::AGENDA | topic::VIEW;
             }
             Msg::Github(_, v) => {
                 if st.github != v {
@@ -3329,9 +3345,17 @@ impl App {
             self.later(Tick::Weather, 0);
         }
         if was.feeds.calendars != now.feeds.calendars {
-            self.st.events.clear();
+            self.st.subscribed_events.clear();
+            self.st.combine_calendars();
             jobs::CALENDARS.next();
             self.later(Tick::Calendars, 0);
+        }
+        if was.feeds.outlook != now.feeds.outlook {
+            self.st.outlook_events.clear();
+            self.st.outlook_ready = None;
+            self.st.combine_calendars();
+            jobs::OUTLOOK.next();
+            self.later(Tick::Outlook, 0);
         }
         if now.reads_notifications() != self.to.notes.is_some() {
             self.to.notes(notify::Cmd::Stop);

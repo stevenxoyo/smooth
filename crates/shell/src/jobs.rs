@@ -37,6 +37,7 @@ impl Turn {
 pub static WEATHER: Turn = Turn(AtomicU64::new(0));
 pub static TOWNS: Turn = Turn(AtomicU64::new(0));
 pub static CALENDARS: Turn = Turn(AtomicU64::new(0));
+pub static OUTLOOK: Turn = Turn(AtomicU64::new(0));
 pub static GITHUB: Turn = Turn(AtomicU64::new(0));
 
 /// Everything that arrives from other threads. A number in front is the turn it belongs to.
@@ -99,6 +100,7 @@ pub enum Msg {
     Weather(u64, Option<Weather>),
     Towns(u64, Vec<Town>),
     Events(u64, Vec<Event>),
+    OutlookEvents(u64, Option<Vec<Event>>),
     Github(u64, Vec<(Date, u8, u32)>),
     Limits(Vec<Plan>, Found),
     Release(crate::update::Answer),
@@ -474,6 +476,15 @@ pub fn calendars(link: &Link, urls: Vec<String>) {
         }
         all.sort_by_key(|e| e.start);
         link.send(Msg::Events(turn, all));
+    });
+}
+/// A separate local source; refreshing it does not poll the subscribed websites.
+pub fn outlook(link: &Link) {
+    let (link, turn) = (link.clone(), OUTLOOK.next());
+    thread("outlook", move || {
+        let today = Date::of(os::util::local_now());
+        let all = os::outlook::calendar().and_then(|json| smooth_core::outlook::events(&json, today.add(-60), today.add(370), tr("Private appointment"), tr("Untitled appointment")));
+        link.send(Msg::OutlookEvents(turn, all));
     });
 }
 fn hash(s: &str) -> u64 {
