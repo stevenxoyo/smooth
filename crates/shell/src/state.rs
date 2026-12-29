@@ -688,7 +688,12 @@ pub struct State {
     /// The day whose hours the weather shows.
     pub forecast: usize,
     pub towns: Vec<Town>,
+    /// Combined read-only sources for the existing agenda and pill.
     pub events: Vec<Event>,
+    pub subscribed_events: Vec<Event>,
+    pub outlook_events: Vec<Event>,
+    /// None while waiting, otherwise whether the last local read succeeded.
+    pub outlook_ready: Option<bool>,
     pub own: Vec<OwnEvent>,
     pub todos: Vec<Todo>,
     pub stash: Stash,
@@ -882,6 +887,9 @@ impl State {
             forecast: 0,
             towns: vec![],
             events: vec![],
+            subscribed_events: vec![],
+            outlook_events: vec![],
+            outlook_ready: None,
             own: vec![],
             todos: vec![],
             stash: Default::default(),
@@ -1311,6 +1319,9 @@ impl State {
     /// Does a program want the user?
     pub fn alert(&self, t: &Task) -> bool {
         t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
+    }
+    pub fn combine_calendars(&mut self) {
+        self.events = smooth_core::outlook::merge(&self.subscribed_events, &self.outlook_events);
     }
     /// The first event starting within the hour, own ones included.
     fn next_event(&self) -> Option<(i64, &str)> {

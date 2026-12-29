@@ -452,7 +452,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
         ],
         Page::Keys => &["general.win_key", "general.alt_tab", "general.media_keys", "general.clips_key", "general.search_key", "switcher.same_app"],
         Page::Ai => &["ai.t3", "ai.claude", "ai.codex", "ai.number", "ai.count", "ai.detail", "ai.warn"],
-        Page::Feeds => &["weather.units", "weather.air"],
+        Page::Feeds => &["weather.units", "weather.air", "feeds.outlook"],
         Page::Privacy => &["feeds.clipboard", "feeds.skip_secrets", "feeds.forget_days", "feeds.remember"],
         Page::About => &["general.updates"],
     }
@@ -1195,6 +1195,14 @@ fn feeds(l: &mut List) {
         l.toggle(tr("Air quality"), tr("With °C by the European index, with °F by the American one"), cfg.weather.air, |c| c.weather.air ^= true);
     }
     l.section(tr("Calendars"));
+    l.toggle(tr("Classic Outlook (local)"), tr("Read the default calendar on this PC only"), cfg.feeds.outlook, |c| c.feeds.outlook ^= true);
+    if cfg.feeds.outlook {
+        l.note(match st.outlook_ready {
+            Some(true) => tr("Outlook connected. Refreshes every five minutes."),
+            Some(false) => tr("Outlook unavailable. Keep Classic Outlook open; Smooth will retry."),
+            None => tr("Refreshing…"),
+        });
+    }
     for (i, u) in cfg.feeds.calendars.iter().enumerate() {
         l.button(
             &short_url(u),
